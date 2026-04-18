@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum ChainType {
+  EVM
+  SOLANA
+  MANUAL
+}
+
+model Wallet {
+  id         String          @id @default(cuid())
+  name       String
+  address    String
+  chain      ChainType
+  color      String          @default("#22d3ee")
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  holdings   WalletHolding[]
+}
+
+model Asset {
+  id            String          @id @default(cuid())
+  symbol        String          @unique
+  name          String
+  chain         ChainType
+  priceUsd      Float
+  priceChange24 Float           @default(0)
+  color         String          @default("#a855f7")
+  icon          String?
+  externalId    String?
+  contract      String?
+  decimals      Int?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  holdings      WalletHolding[]
+  snapshotItems SnapshotItem[]
+}
+
+model WalletHolding {
+  id        String   @id @default(cuid())
+  walletId  String
+  assetId   String
+  amount    Float
+  costBasis Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  asset  Asset  @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([walletId, assetId])
+}
+
+model Snapshot {
+  id              String         @id @default(cuid())
+  takenAt         DateTime       @default(now())
+  totalValueUsd   Float
+  dailyChangeUsd  Float          @default(0)
+  dailyChangePct  Float          @default(0)
+  note            String?
+  createdAt       DateTime       @default(now())
+  items           SnapshotItem[]
+}
+
+model SnapshotItem {
+  id           String   @id @default(cuid())
+  snapshotId   String
+  assetId      String
+  symbol       String
+  chain        ChainType
+  valueUsd     Float
+  allocation   Float
+  change24Pct  Float    @default(0)
+
+  snapshot Snapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  asset    Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([snapshotId])
+}
